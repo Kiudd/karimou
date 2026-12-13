@@ -75,7 +75,7 @@ function title(){
 }
 /* NIVEAU 1 */
 function l1(){
- let score=0,t=25,goal=10,px=0,dir=0,hs=[],run=true;
+ let score=0,t=15,goal=10,px=0,dir=0,hs=[],run=true;
  $(`<h2>NIVEAU 1 · Attrape les cœurs</h2><p>${P1} lance, ${P2} attrape !</p><div class="hud"><span id="sc">0/${goal} ❤</span><span id="tm">${t}s</span></div><div id="field"><div class="pl" id="th" style="top:4px">${spr(AL,PA,48)}</div><div class="pl" id="me" style="bottom:0">${spr(KA,PK,64)}</div></div><div style="display:flex;gap:16px"><button id="lf" aria-label="Gauche">◀</button><button id="rt" aria-label="Droite">▶</button></div>`);
  const f=document.getElementById("field"),W=()=>f.clientWidth,H=340;
  px=W()/2;const place=()=>{me.style.left=(px-32)+"px"};place();th.style.left=(px-24)+"px";
@@ -115,7 +115,7 @@ function q(i){
  });
 }
 /* NIVEAU 3 */
-const PHOTOS=[]; /* ajouter ici des images (data:image/...) : 3 minimum, une par paire */
+const PHOTOS=[]; /* déposer les photos dans public/photos puis ajouter ici leurs chemins (/photos/nom.jpg) : 3 minimum */
 const face=v=>v.startsWith("data:")?`<img src="${v}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">`:v;
 function l3(){
  const e=PHOTOS.length>=3?PHOTOS.slice(0,6):["🏨","🍢","⚾"],d=[...e,...e].sort(()=>Math.random()-.5);
