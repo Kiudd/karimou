@@ -2,6 +2,6 @@
 import react from '@vitejs/plugin-react'
 
 export default defineConfig({
-  base: '/karimou/',
+  base: process.env.GITHUB_ACTIONS === 'true' ? '/karimou/' : '/',
   plugins: [react()],
 })
