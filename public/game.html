@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Alyssa & Karimou · Le jeu</title>
+<meta name="claude:search" content="Mini jeu vidéo rétro en 4 niveaux pour un couple, Alyssa et Karimou : cœurs à attraper, quiz, jeu de paires et boss final, puis une lettre poétique et la question « veux-tu sortir avec moi ? ». Style pixel art sombre bordeaux, proche de Joueur 2.">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1a0a14;--panel:#2b1020;--ink:#fff1f4;--wine:#8b1538;--rose:#ff5d8f;--gold:#ffd166;--mute:#c9a0b0;color-scheme:dark;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:"Press Start 2P",ui-monospace,Menlo,monospace;font-size:12px;line-height:1.7}
+#app{max-width:480px;margin:0 auto;padding:20px 16px;min-height:100vh;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;text-align:center}
+h1{font-size:20px;line-height:1.5;margin:0;color:var(--rose)}
+h2{font-size:14px;margin:0;color:var(--gold)}
+p{margin:0}
+.box{background:var(--panel);border:4px solid var(--wine);padding:16px;width:100%;box-shadow:6px 6px 0 #000}
+button{font:inherit;font-size:12px;color:var(--ink);background:var(--wine);border:4px solid var(--rose);padding:12px 14px;cursor:pointer;box-shadow:4px 4px 0 #000;max-width:100%}
+button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #000}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hud{display:flex;justify-content:space-between;width:100%;color:var(--gold);font-size:10px}
+#field{position:relative;width:100%;height:340px;background:#12060d;border:4px solid var(--wine);overflow:hidden;touch-action:manipulation}
+.heart{position:absolute;top:-40px;font-size:30px;background:none;border:0;box-shadow:none;padding:0;animation:fall linear forwards}
+@keyframes fall{to{top:340px}}
+.opts{display:flex;flex-direction:column;gap:10px;width:100%}
+.opts button{text-align:left;line-height:1.6}
+.ok{background:#1e6b3a!important}.ko{background:#6b1e1e!important}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.card{height:78px;font-size:30px;padding:0}
+.bar{width:100%;height:20px;border:4px solid var(--rose);background:#12060d}
+.bar i{display:block;height:100%;background:var(--rose);width:100%;transition:width .1s}
+.boss{font-size:72px;line-height:1}
+.hit{animation:shake .2s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.letter{text-align:left;line-height:2;font-size:11px}
+#non{position:relative}
+.souv{color:var(--gold)}
+.duo{display:flex;align-items:flex-end;justify-content:center;gap:14px}
+.spr{animation:bob 1s steps(2) infinite}
+.duo .spr:last-child{animation-delay:.5s}
+.hrt{font-size:24px;align-self:center}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.pl{position:absolute}#th{transition:left .4s}.hh{position:absolute;font-size:26px;line-height:1}#field{touch-action:none}
+.stage{position:relative;width:100%}.fly{position:absolute;bottom:50px;left:50%;font-size:26px;animation:fly .6s linear forwards}@keyframes fly{to{transform:translateY(-250px)}}.card{overflow:hidden}
+.bar.g i{background:var(--gold)}
+@media (prefers-reduced-motion:reduce){.hit,.spr{animation:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const P1="Alyssa", P2="Karimou";
+const app=document.getElementById("app");
+const $=(h)=>{app.innerHTML=h};
+const AL=["..HLHHLHLH..",".HLHLHHLHLH.","HLHHLHLHHLHL","HLHSSSSSSHLH","HHSSESSESSHL","LHSSSNSSSSHH","HLSSSMMSSSLH","HLH.SSSS.HLH","HHL.SGGS.LHH","HL.TTTTTT.LH","H.STTTTTTS.H",".SSTTTTTTSS.","..R.TTTT.R..","...PPPPPP...","...PP..PP...","...BB..BB..."];
+const KA=["...HHHHHH...",".HHHHHHHHHH.","..HHHHHHHH..","..HSSSSSSH..","..SSESSESS..","..SSSSSSSS..","..SSMMMMSS..","...SSMMSS...","....SCCS....","..TTTTTTTT..",".STTTCCTTTS.",".STTTTTTTTS.",".R.TTTTTT.R.","...PPPPPP...","...PP..PP...","...BB..BB..."];
+const PA={H:"#5a3426",L:"#94613f",S:"#e2b48c",E:"#12060d",N:"#ffd166",M:"#a8484f",G:"#ffd166",T:"#a01c48",R:"#efe3c8",P:"#3a3f5c",B:"#fff1f4"};
+const PK={H:"#1d1412",S:"#d6a078",E:"#12060d",M:"#1d1412",C:"#c3c3d0",T:"#34343f",R:"#c3c3d0",P:"#3a3f5c",B:"#fff1f4"};
+function spr(rows,c,w){let r="";rows.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch!=="."&&c[ch])r+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${c[ch]}"/>`}));return `<svg class="spr" viewBox="0 0 12 16" width="${w}" height="${w*4/3}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`}
+function duo(){return `<div class="duo">${spr(AL,PA,72)}<span class="hrt">\u2764</span>${spr(KA,PK,72)}</div>`}
+const souvenirs=[
+ ["🏨","Notre premier souvenir","Le premier lieu qui est devenu à nous : l’hôtel. C’est là que tout a commencé entre nous 😏"],
+ ["🍢","Notre promesse","Un jour, on devra se faire les douze brochettes, ensemble. C’est écrit, tu ne peux plus reculer !"],
+ ["⚾","Notre premier enfant","Et puis est arrivé notre premier enfant : Texas Rangers. Une vraie famille, déjà."]
+];
+function souv(i,next){
+ const s=souvenirs[i];
+ $(`<div class="box"><div class="boss">${s[0]}</div><p class="souv">SOUVENIR DÉBLOQUÉ</p><h2>${s[1]}</h2><p style="margin-top:12px;line-height:2">${s[2]}</p></div><button id="n">CONTINUER ▶</button>`);
+ n.onclick=next;
+}
+function title(){
+ $(`${duo()}<h1>${P1} ♥ ${P2}</h1><p>Un jeu vidéo sur nous deux</p><div class="box"><p>4 niveaux, 1 boss, 1 lettre…<br>et une question à la fin.</p></div><button id="go">PRESS START ▶</button>`);
+ go.onclick=l1;
+}
+/* NIVEAU 1 */
+function l1(){
+ let score=0,t=25,goal=10,px=0,dir=0,hs=[],run=true;
+ $(`<h2>NIVEAU 1 · Attrape les cœurs</h2><p>${P1} lance, ${P2} attrape !</p><div class="hud"><span id="sc">0/${goal} ❤</span><span id="tm">${t}s</span></div><div id="field"><div class="pl" id="th" style="top:4px">${spr(AL,PA,48)}</div><div class="pl" id="me" style="bottom:0">${spr(KA,PK,64)}</div></div><div style="display:flex;gap:16px"><button id="lf" aria-label="Gauche">◀</button><button id="rt" aria-label="Droite">▶</button></div>`);
+ const f=document.getElementById("field"),W=()=>f.clientWidth,H=340;
+ px=W()/2;const place=()=>{me.style.left=(px-32)+"px"};place();th.style.left=(px-24)+"px";
+ f.onpointermove=f.onpointerdown=e=>{const r=f.getBoundingClientRect();px=Math.max(32,Math.min(W()-32,e.clientX-r.left))};
+ lf.onpointerdown=()=>dir=-1;rt.onpointerdown=()=>dir=1;
+ window.onpointerup=window.onpointercancel=()=>dir=0;
+ document.onkeydown=e=>{if(e.key==="ArrowLeft")dir=-1;if(e.key==="ArrowRight")dir=1};document.onkeyup=()=>dir=0;
+ const sp=setInterval(()=>{const x=30+Math.random()*(W()-60);th.style.left=(x-24)+"px";
+  const el=document.createElement("div");el.className="hh";el.textContent="❤️";el.style.left=(x-13)+"px";f.appendChild(el);hs.push({el,x,y:50})},650);
+ const cd=setInterval(()=>{t--;tm.textContent=t+"s";if(t<=0)end(false)},1000);
+ function tick(){if(!run)return;px=Math.max(32,Math.min(W()-32,px+dir*6));place();
+  hs=hs.filter(h=>{h.y+=3.4;h.el.style.top=h.y+"px";
+   if(h.y>H-100&&h.y<H-40&&Math.abs(h.x-px)<38){h.el.remove();score++;sc.textContent=score+"/"+goal+" ❤";if(score>=goal)end(true);return false}
+   if(h.y>H){h.el.remove();return false}return true});
+  requestAnimationFrame(tick)}
+ requestAnimationFrame(tick);
+ function end(w){if(!run)return;run=false;clearInterval(sp);clearInterval(cd);window.onpointerup=window.onpointercancel=document.onkeydown=document.onkeyup=null;
+  if(w)souv(0,l2);else{$(`<div class="box"><h2>Oups !</h2><p style="margin-top:10px">Pas assez de cœurs.</p></div><button id="r">REJOUER ▶</button>`);r.onclick=l1}}
+}
+/* NIVEAU 2 */
+const quiz=[
+ ["Quel est le plat préféré d’"+P1+" ?",["Les pâtes à l’ail","Les sushis","La raclette"],0],
+ ["Quelle est la couleur préférée d’"+P1+" ?",["Bleu","Bordeaux","Cerise"],1],
+ ["Quel est le premier surnom qu’"+P1+" t’a donné ?",["Karimou","Roroland","Kakarim"],1]
+];
+const gages=["Fais un gros câlin de 10 secondes 🤗","Dis « je t’aime » avec une voix de robot 🤖","Envoie un bisou volant à "+P1+" 😘"];
+function l2(){ q(0) }
+function q(i){
+ if(i>=quiz.length)return souv(1,l3);
+ const [t,o,a]=quiz[i];
+ $(`<h2>NIVEAU 2 · Tu me connais ?</h2><div class="hud"><span>Question ${i+1}/${quiz.length}</span></div><div class="box"><p style="line-height:2">${t}</p></div><div class="opts">${o.map((x,k)=>`<button data-k="${k}">${x}</button>`).join("")}</div><p id="msg"></p>`);
+ document.querySelectorAll(".opts button").forEach(b=>b.onclick=()=>{
+  const k=+b.dataset.k;document.querySelectorAll(".opts button").forEach(x=>x.disabled=true);
+  if(k===a){b.classList.add("ok");msg.textContent="Bonne réponse ! ✅";setTimeout(()=>q(i+1),900)}
+  else{b.classList.add("ko");msg.textContent="Raté ! GAGE : "+gages[i%gages.length];
+   const c=document.createElement("button");c.textContent="GAGE FAIT ▶";c.onclick=()=>q(i+1);app.appendChild(c)}
+ });
+}
+/* NIVEAU 3 */
+const PHOTOS=[]; /* ajouter ici des images (data:image/...) : 3 minimum, une par paire */
+const face=v=>v.startsWith("data:")?`<img src="${v}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">`:v;
+function l3(){
+ const e=PHOTOS.length>=3?PHOTOS.slice(0,6):["🏨","🍢","⚾"],d=[...e,...e].sort(()=>Math.random()-.5);
+ let open=[],found=0,lock=false;
+ $(`<h2>NIVEAU 3 · Jeu des paires</h2><div class="grid" id="g">${d.map((x,i)=>`<button class="card" data-i="${i}" aria-label="Carte">❓</button>`).join("")}</div>`);
+ document.querySelectorAll(".card").forEach(b=>b.onclick=()=>{
+  if(lock||b.disabled||open.includes(b))return;
+  b.innerHTML=face(d[b.dataset.i]);open.push(b);
+  if(open.length===2){lock=true;const[a,c]=open;
+   if(d[a.dataset.i]===d[c.dataset.i]){a.disabled=c.disabled=true;found++;open=[];lock=false;if(found===e.length)setTimeout(()=>souv(2,boss),700)}
+   else setTimeout(()=>{a.textContent=c.textContent="❓";open=[];lock=false},800)}
+ });
+}
+/* BOSS */
+function boss(){
+ let bhp=10,php=5,px=0,dir=0,hs=[],ps=[],run=true,last=performance.now(),tt=0,sp=30,lf0=0;
+ $(`<h2>BOSS · La Chiasse 💩</h2><p style="line-height:2">Après les 12 brochettes…<br>Protège ${P1} !</p><div class="hud"><span>BOSS 💩</span></div><div class="bar"><i id="hp"></i></div><div class="hud"><span>PV ${P1} ❤</span></div><div class="bar g"><i id="pv"></i></div><div id="field"><div class="pl" id="bo" style="top:0;font-size:52px;line-height:1">💩</div><div class="pl" id="me" style="bottom:56px">${spr(KA,PK,64)}</div><div class="pl" id="al" style="bottom:0">${spr(AL,PA,48)}</div></div><div style="display:flex;gap:12px"><button id="lf" aria-label="Gauche">◀</button><button id="fi">TIRER ❤</button><button id="rt" aria-label="Droite">▶</button></div>`);
+ const f=document.getElementById("field"),W=()=>f.clientWidth,H=340,TOP=H-56-85;
+ const ax=W()/2;px=ax;al.style.left=(ax-24)+"px";
+ const place=()=>{me.style.left=(px-32)+"px"};place();
+ const clamp=v=>Math.max(32,Math.min(W()-32,v));
+ f.onpointermove=f.onpointerdown=e=>{px=clamp(e.clientX-f.getBoundingClientRect().left)};
+ lf.onpointerdown=()=>dir=-1;rt.onpointerdown=()=>dir=1;
+ window.onpointerup=window.onpointercancel=()=>dir=0;
+ function fire(){const n=performance.now();if(!run||n-lf0<250)return;lf0=n;
+  const el=document.createElement("div");el.className="hh";el.textContent="❤️";f.appendChild(el);hs.push({el,x:px,y:TOP})}
+ fi.onpointerdown=e=>{e.preventDefault();fire()};
+ document.onkeydown=e=>{if(e.key==="ArrowLeft")dir=-1;if(e.key==="ArrowRight")dir=1;if(e.key===" "){e.preventDefault();fire()}};document.onkeyup=e=>{if(e.key!==" ")dir=0};
+ function tick(now){if(!run)return;const dt=Math.min(3,(now-last)/16.7);last=now;tt+=dt;
+  px=clamp(px+dir*6*dt);place();
+  const bx=W()/2+Math.sin(tt/45)*(W()/2-40);bo.style.left=(bx-26)+"px";
+  sp-=dt;if(sp<=0){sp=45+Math.random()*25;const el=document.createElement("div");el.className="hh";el.textContent="💩";f.appendChild(el);
+   const tg=ax+(Math.random()-.5)*70;ps.push({el,x:bx,y:56,vx:(tg-bx)/67})}
+  hs=hs.filter(h=>{h.y-=7*dt;h.el.style.left=(h.x-13)+"px";h.el.style.top=h.y+"px";
+   if(h.y<56&&Math.abs(h.x-bx)<36){h.el.remove();bhp--;document.getElementById("hp").style.width=(Math.max(bhp,0)/10*100)+"%";bo.classList.remove("hit");void bo.offsetWidth;bo.classList.add("hit");if(bhp<=0)end(true);return false}
+   if(h.y<-20){h.el.remove();return false}
+   const hit=ps.find(p=>Math.abs(p.x-h.x)<24&&Math.abs(p.y-h.y)<24);
+   if(hit){hit.dead=1;hit.el.remove();h.el.remove();return false}return true});
+  ps=ps.filter(p=>{if(p.dead)return false;p.x+=p.vx*dt;p.y+=3.2*dt;p.el.style.left=(p.x-13)+"px";p.el.style.top=p.y+"px";
+   if(p.y>TOP+10&&p.y<H-56&&Math.abs(p.x-px)<34){p.el.remove();return false}
+   if(p.y>H-64&&Math.abs(p.x-ax)<30){p.el.remove();php--;document.getElementById("pv").style.width=(Math.max(php,0)/5*100)+"%";al.classList.remove("hit");void al.offsetWidth;al.classList.add("hit");if(php<=0)end(false);return false}
+   if(p.y>H){p.el.remove();return false}return true});
+  if(run)requestAnimationFrame(tick)}
+ requestAnimationFrame(tick);
+ function end(w){if(!run)return;run=false;window.onpointerup=window.onpointercancel=document.onkeydown=document.onkeyup=null;
+  if(w){bo.textContent="💥";setTimeout(letter,1200)}
+  else{$(`<div class="box"><h2>Oh non !</h2><p style="margin-top:10px;line-height:2">La Chiasse a eu ${P1}…<br>Protège-la mieux !</p></div><button id="r">REJOUER ▶</button>`);r.onclick=boss}}
+}
+/* LETTRE */
+function letter(){
+ $(`<h2>Une lettre pour toi</h2><div class="box letter">
+<p>Mon ${P2},</p><br>
+<p>Il y a des rencontres qui arrivent comme des étoiles filantes : on ne les attend pas, et pourtant le ciel entier s’illumine.</p><br>
+<p>Depuis toi, mes jours ont une couleur bordeaux, chaude et profonde, comme un secret gardé au creux du cœur.</p><br>
+<p>Tu es mon rire du matin, mon calme du soir, et mon plus beau hasard.</p><br>
+<p>Alors, avant que le jeu ne s’achève, laisse-moi te poser la seule question qui compte…</p><br>
+<p style="text-align:right">— ${P1} ❤</p></div><button id="nxt">CONTINUER ▶</button>`);
+ nxt.onclick=ask;
+}
+function ask(){
+ $(`${duo()}<h1>${P2},<br>veux-tu sortir avec moi ?</h1><div style="display:flex;gap:20px;align-items:center;justify-content:center;flex-wrap:wrap;min-height:120px;width:100%"><button id="oui">OUI ❤</button><button id="non">NON</button></div>`);
+ const run=()=>{non.style.left=(Math.random()*120-60)+"px";non.style.top=(Math.random()*100-30)+"px"};
+ non.onmouseenter=run;non.ontouchstart=e=>{e.preventDefault();run()};non.onclick=run;
+ oui.onclick=win;
+}
+function win(){
+ $(`${duo()}<div class="boss">🎉</div><h1>Il a dit OUI !</h1><div class="box"><p style="line-height:2">${P1} ❤ ${P2}<br>Joueur 1 + Joueur 2<br>Partie gagnée.</p></div><button id="rj">REJOUER ▶</button>`);
+ rj.onclick=title;
+ for(let i=0;i<30;i++){const h=document.createElement("div");h.textContent="❤️";h.style.cssText=`position:fixed;top:-30px;left:${Math.random()*100}vw;font-size:24px;animation:fall2 ${2+Math.random()*3}s linear forwards`;document.body.appendChild(h);setTimeout(()=>h.remove(),5200)}
+}
+const st=document.createElement("style");st.textContent="@keyframes fall2{to{top:105vh}}";document.head.appendChild(st);
+title();
+</script>
+</body>
+</html>
